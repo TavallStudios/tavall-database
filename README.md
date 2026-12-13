@@ -16,6 +16,7 @@ Tavall Database is a modular Java library for shared database contracts and conc
 - PostgreSQL support with entity-store and JPA boundaries.
 - MongoDB, Redis, and Qdrant provider modules.
 - A client-free Redis API with typed operations, expiring leases, and fenced versioned records, separate from the Jedis provider.
+- Database outage resistance: classified operations, a crash-safe local mutation journal, fail-closed authority, resumable reconciliation and non-restarting degraded health ([technical design](docs/technical-design/DATABASE_OUTAGE_RESISTANCE_TECHNICAL_DESIGN.md)).
 - An aggregate consumer module and cross-provider test suite.
 
 ## Quick Start
@@ -40,6 +41,8 @@ The contracts module defines common interfaces. Provider modules implement them 
 | [`tavall-database-postgres`](tavall-database-postgres/README.md) | `PROVIDER` | PostgreSQL and JPA provider | None | Provider implementation |
 | [`tavall-database-mongo`](tavall-database-mongo/README.md) | `PROVIDER` | MongoDB provider | None | Provider implementation |
 | [`tavall-database-qdrant`](tavall-database-qdrant/README.md) | `PROVIDER` | Qdrant provider | None | Provider implementation |
+| [`tavall-database-resilience-api`](tavall-database-resilience-api/README.md) | `API` | Operation classification, journal, reconciliation and health contracts | Owning consumer runtime | Provider-free |
+| [`tavall-database-resilience`](tavall-database-resilience/README.md) | `FEATURE` | File-backed journal, snapshots, gate, reconciler, encrypted export | Owning consumer runtime | Tavall Filesystem atomics only |
 | [`tavall-database-core`](tavall-database-core/README.md) | `LIBRARY` | Aggregate consumer dependency surface | None | Aggregate |
 | [`tavall-database-test-suite`](tavall-database-test-suite/README.md) | `TEST_SUITE` | Cross-provider and Redis contract tests | None | Verification only |
 
@@ -51,10 +54,12 @@ tavall-database-core-contracts
   │     └── tavall-database-redis (Jedis provider)
   ├── tavall-database-postgres
   ├── tavall-database-mongo
-  └── tavall-database-qdrant
+  ├── tavall-database-qdrant
+  └── tavall-database-resilience-api
+        └── tavall-database-resilience ──► tavall-filesystem-api / tavall-filesystem
 
 tavall-database-core ──► core-contracts, redis-api, redis, postgres, mongo, qdrant
-tavall-database-test-suite ──► core, redis-api, redis, postgres, mongo, qdrant
+tavall-database-test-suite ──► core, redis-api, redis, postgres, mongo, qdrant, resilience
 ```
 
 `tavall-database-redis-api` depends only on `tavall-database-core-contracts`. No concrete Redis client may reach its compile classpath.
@@ -67,11 +72,14 @@ tavall-database-test-suite ──► core, redis-api, redis, postgres, mongo, qd
 ├── [`tavall-database-redis-api`](tavall-database-redis-api/README.md)
 ├── [`tavall-database-redis`](tavall-database-redis/README.md)
 ├── [`tavall-database-qdrant`](tavall-database-qdrant/README.md)
+├── [`tavall-database-resilience-api`](tavall-database-resilience-api/README.md)
+├── [`tavall-database-resilience`](tavall-database-resilience/README.md)
 ├── [`tavall-database-core`](tavall-database-core/README.md)
 └── [`tavall-database-test-suite`](tavall-database-test-suite/README.md)
 
 ## Documentation
 
+- [Database Outage Resistance — Technical Design](docs/technical-design/DATABASE_OUTAGE_RESISTANCE_TECHNICAL_DESIGN.md) — operation classification, journal, reconciliation, health and evidence.
 - [Entity Access Styles](docs/ENTITY_ACCESS_STYLES.md) — the ranked, recommended way for application code to read and write durable state through the entity store.
 - [Contribution guide](CONTRIBUTING.md) — repository-specific development and validation.
 - [Workflow compatibility pointer](docs/quality/GIT_WORKFLOW.md) — redirects to shared policy.
