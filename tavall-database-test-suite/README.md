@@ -33,6 +33,7 @@ tavall-database/
 | [`tavall-database-redis`](../tavall-database-redis/README.md) | Exercises the module in repository verification. |
 | [`tavall-database-qdrant`](../tavall-database-qdrant/README.md) | Exercises the module in repository verification. |
 | [`tavall-database-core`](../tavall-database-core/README.md) | Exercises the module in repository verification. |
+| [`tavall-database-resilience`](../tavall-database-resilience/README.md) | Real PostgreSQL outage, crash, multi-node and reconciliation proofs (`DatabaseOutageResistanceIntegrationTest`). |
 
 ## Documentation
 

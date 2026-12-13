@@ -31,6 +31,8 @@ include(
     "tavall-database-redis-api",
     "tavall-database-redis",
     "tavall-database-qdrant",
+    "tavall-database-resilience-api",
+    "tavall-database-resilience",
     "tavall-database-core",
     "tavall-database-test-suite",
 )
