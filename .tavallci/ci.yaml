@@ -39,6 +39,14 @@ dependencies:
     sourceVersion: 0.1.2
     versionProperty: tavallFilesystemVersion
     substitutions: 'org.tavall.filesystem:tavall-filesystem-api=:tavall-filesystem-api,org.tavall.filesystem:tavall-filesystem=:tavall-filesystem'
+  - kind: source
+    identity: TavallStudios/tavall-di
+    role: SHARED_DEP
+    selector: required-source
+    digest: d5437cc7212910142d3943e5d2a8a36c598e78a0
+    substitutions: 'org.tavall:tavall-di=:'
+    sourceVersion: 1.1.0
+    versionProperty: tavallDiVersion
   - kind: artifact
     identity: tavall-public-maven-mirror
     role: MAVEN_MIRROR
