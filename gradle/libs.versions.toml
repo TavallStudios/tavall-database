@@ -8,6 +8,7 @@ junit = "5.11.4"
 mongo = "4.11.1"
 postgres = "42.7.10"
 tavall = "1.0.0"
+tavall-filesystem = "0.1.2"
 testcontainers = "2.0.5"
 
 [libraries]
@@ -25,3 +26,5 @@ postgresql = { module = "org.postgresql:postgresql", version.ref = "postgres" }
 testcontainers-bom = { module = "org.testcontainers:testcontainers-bom", version.ref = "testcontainers" }
 testcontainers-junit-jupiter = { module = "org.testcontainers:testcontainers-junit-jupiter" }
 tavall-logging = { module = "org.tavall:tavall-logging", version.ref = "tavall" }
+tavall-filesystem-api = { module = "org.tavall.filesystem:tavall-filesystem-api", version.ref = "tavall-filesystem" }
+tavall-filesystem = { module = "org.tavall.filesystem:tavall-filesystem", version.ref = "tavall-filesystem" }

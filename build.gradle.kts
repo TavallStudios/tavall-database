@@ -19,6 +19,8 @@ val junitPlatformLauncher = libs.junit.platform.launcher
 val mongodbDriver = libs.mongodb.driver
 val postgresql = libs.postgresql
 val tavallLogging = libs.tavall.logging
+val tavallFilesystemApi = libs.tavall.filesystem.api
+val tavallFilesystem = libs.tavall.filesystem
 val testcontainersBom = libs.testcontainers.bom
 val testcontainersJunitJupiter = libs.testcontainers.junit.jupiter
 
@@ -37,6 +39,20 @@ subprojects {
 
     repositories {
         mavenCentral()
+        // Tavall internal artifact repository (same convention as settings pluginManagement): an explicit URL wins,
+        // and the development host's internal repository is the default only where it exists.
+        val tavallInternalRepository = providers.gradleProperty("TAVALL_INTERNAL_PRIVATE_REPOSITORY_URL")
+            .orElse(providers.environmentVariable("TAVALL_INTERNAL_PRIVATE_REPOSITORY_URL"))
+            .orNull
+            ?.takeIf(String::isNotBlank)
+            ?: "/srv/dev-storage/deps/private/snapshots".takeIf { file(it).isDirectory }
+        if (tavallInternalRepository != null) {
+            maven {
+                name = "TavallInternalPrivate"
+                url = if (tavallInternalRepository.contains("://")) uri(tavallInternalRepository) else uri(file(tavallInternalRepository))
+                content { includeGroupByRegex("org\\.tavall(?:\\..*)?") }
+            }
+        }
         val githubToken = providers.environmentVariable("GITHUB_TOKEN").orNull
         if (!githubToken.isNullOrBlank()) {
             listOf(
@@ -205,6 +221,41 @@ project(":tavall-database-qdrant") {
     }
 }
 
+project(":tavall-database-resilience-api") {
+    dependencies {
+        "api"(project(":tavall-database-core-contracts"))
+    }
+
+    // Outage-resistance contracts stay provider-free: no database client or filesystem implementation.
+    val verifyProviderFreeApi = tasks.register("verifyProviderFreeApi") {
+        val compileClasspath = configurations.named("compileClasspath")
+        inputs.files(compileClasspath)
+        doLast {
+            val leaked = compileClasspath.get().resolvedConfiguration.resolvedArtifacts
+                .map { "${it.moduleVersion.id.group}:${it.name}" }
+                .filter { coordinate ->
+                    listOf("org.postgresql", "redis.clients", "org.mongodb", "org.hibernate", "org.tavall.filesystem")
+                        .any(coordinate::startsWith)
+                }
+            check(leaked.isEmpty()) { "tavall-database-resilience-api must stay provider-free: $leaked" }
+        }
+    }
+    tasks.named("check") {
+        dependsOn(verifyProviderFreeApi)
+    }
+}
+
+project(":tavall-database-resilience") {
+    dependencies {
+        "api"(project(":tavall-database-resilience-api"))
+        "api"(tavallFilesystemApi)
+        "implementation"(tavallFilesystem)
+        "testImplementation"(junitJupiter)
+        "testRuntimeOnly"(junitPlatformLauncher)
+        "testRuntimeOnly"("org.apiguardian:apiguardian-api:1.1.2")
+    }
+}
+
 project(":tavall-database-core") {
     dependencies {
         "api"(project(":tavall-database-core-contracts"))
@@ -226,6 +277,7 @@ project(":tavall-database-test-suite") {
         "api"(project(":tavall-database-mongo"))
         "api"(project(":tavall-database-redis"))
         "api"(project(":tavall-database-qdrant"))
+        "api"(project(":tavall-database-resilience"))
         "testImplementation"(junitJupiter)
         "testRuntimeOnly"(junitPlatformLauncher)
         "testRuntimeOnly"("org.apiguardian:apiguardian-api:1.1.2")
