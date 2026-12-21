@@ -319,7 +319,12 @@ public final class PostgresQueryHandler implements IPostgresQueryHandler {
         }
 
         for (int index = 0; index < params.length; index++) {
-            preparedStatement.setObject(index + 1, params[index]);
+            Object value = params[index];
+            if (value instanceof String text) {
+                preparedStatement.setString(index + 1, text);
+            } else {
+                preparedStatement.setObject(index + 1, value);
+            }
         }
     }
 
