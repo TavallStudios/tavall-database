@@ -5,7 +5,7 @@ Provides the concrete PostgreSQL implementation of Tavall Database contracts.
 ## Responsibility
 
 ### Owns
-- PostgreSQL configuration, builder, connection, query, and Tavall-owned transaction (`executeInTransaction`) integration code.
+- PostgreSQL configuration, builder, connection, and query integration code.
 - Provider-specific persistence APIs and exceptions for PostgreSQL.
 
 ### Does Not Own
