@@ -10,6 +10,7 @@ import java.lang.reflect.Parameter;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -26,6 +27,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.tavall.database.redis.connection.IRedisConnectionHandler;
 import org.tavall.database.redis.exception.RedisConnectionException;
+import org.tavall.database.redis.hash.IRedisHashHandler;
 import org.tavall.database.redis.key.RedisKey;
 import org.tavall.database.redis.lease.IRedisLeaseHandler;
 import org.tavall.database.redis.lease.RedisLease;
@@ -35,6 +37,9 @@ import org.tavall.database.redis.provider.JedisRedisDatabaseProvider;
 import org.tavall.database.redis.provider.RedisDatabaseProviderLoader;
 import org.tavall.database.redis.query.IRedisQueryHandler;
 import org.tavall.database.redis.record.IRedisVersionedRecordHandler;
+import org.tavall.database.redis.script.IRedisScriptHandler;
+import org.tavall.database.redis.set.IRedisSetHandler;
+import org.tavall.database.redis.stream.IRedisStreamHandler;
 import org.tavall.database.redis.record.RedisRecordFence;
 import org.tavall.database.redis.record.RedisRecordWriteResult;
 import org.tavall.database.redis.record.RedisRecordWriteState;
@@ -71,7 +76,8 @@ class RedisDatabaseContractTest {
     void publicApiExposesNoConcreteClientTypes() {
         for (Class<?> contract : List.of(IRedisDatabase.class, IRedisDatabaseBuilder.class, IRedisConfigData.class,
                 IRedisConnectionHandler.class, IRedisQueryHandler.class, IRedisLeaseHandler.class,
-                IRedisVersionedRecordHandler.class, IRedisDatabaseProvider.class)) {
+                IRedisVersionedRecordHandler.class, IRedisHashHandler.class, IRedisSetHandler.class,
+                IRedisStreamHandler.class, IRedisScriptHandler.class, IRedisDatabaseProvider.class)) {
             for (Method method : contract.getMethods()) {
                 List<Class<?>> types = new ArrayList<>(List.of(method.getReturnType()));
                 Stream.of(method.getParameters()).map(Parameter::getType).forEach(types::add);
@@ -265,6 +271,60 @@ class RedisDatabaseContractTest {
 
         database = openDatabase();
         assertEquals(Optional.of(stored), database.records().read(key));
+    }
+
+    @Test
+    void hashSetStreamAndScriptOperationsRoundTrip() {
+        RedisKey hash = RedisKey.of("tavall-database-test", "hash", "ops");
+        database.hashes().set(hash, "field", "value");
+        assertTrue(database.hashes().exists(hash, "field"));
+        assertEquals(Optional.of("value"), database.hashes().get(hash, "field"));
+        assertTrue(database.hashes().setIfAbsent(hash, "other", "second"));
+        assertFalse(database.hashes().setIfAbsent(hash, "other", "ignored"));
+        database.hashes().setAll(hash, Map.of("a", "1", "b", "2"));
+        assertEquals(Map.of("field", "value", "other", "second", "a", "1", "b", "2"),
+                database.hashes().getAll(hash));
+        assertTrue(database.hashes().values(hash).contains("1"));
+        assertTrue(database.hashes().delete(hash, "field"));
+        assertFalse(database.hashes().exists(hash, "field"));
+
+        RedisKey setKey = RedisKey.of("tavall-database-test", "set", "ops");
+        database.sets().add(setKey, "one", "two");
+        assertTrue(database.sets().isMember(setKey, "one"));
+        assertEquals(java.util.Set.of("one", "two"), database.sets().members(setKey));
+        assertTrue(database.sets().remove(setKey, "one"));
+        assertEquals(java.util.Set.of("two"), database.sets().members(setKey));
+
+        RedisKey streamKey = RedisKey.of("tavall-database-test", "stream", "ops");
+        String id = database.streams().append(streamKey, Map.of("event", "first"));
+        assertTrue(id != null && !id.isBlank());
+        database.streams().append(streamKey, Map.of("event", "second"));
+        List<org.tavall.database.redis.stream.RedisStreamEntry> entries = database.streams().range(streamKey, 0);
+        assertEquals(2, entries.size());
+        assertEquals("first", entries.get(0).fields().get("event"));
+        assertEquals("second", entries.get(1).fields().get("event"));
+
+        RedisKey scriptKey = RedisKey.of("tavall-database-test", "script", "counter");
+        assertEquals(1L, database.scripts().eval("return redis.call('INCR', KEYS[1])",
+                List.of(scriptKey), List.of()));
+        assertEquals("1", database.scripts().eval("return redis.call('GET', KEYS[1])",
+                List.of(scriptKey), List.of()));
+    }
+
+    @Test
+    void getAndDeletePermanentSetIfAbsentIncrementAndScan() {
+        RedisKey key = RedisKey.of("tavall-database-test", "string", "consume");
+        assertTrue(database.queries().setIfAbsent(key, "once"));
+        assertFalse(database.queries().setIfAbsent(key, "twice"));
+        assertEquals(Optional.of("once"), database.queries().getAndDelete(key));
+        assertEquals(Optional.empty(), database.queries().getAndDelete(key));
+
+        RedisKey counter = RedisKey.of("tavall-database-test", "string", "counter");
+        assertEquals(1L, database.queries().increment(counter));
+        assertEquals(2L, database.queries().increment(counter));
+
+        List<RedisKey> scanned = database.queries().scan(RedisKey.of("tavall-database-test", "string", "*"));
+        assertTrue(scanned.contains(counter));
     }
 
     private static IRedisDatabase openDatabase() {

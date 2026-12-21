@@ -1,6 +1,7 @@
 package org.tavall.database.redis.query;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 import org.tavall.database.core.query.IDatabaseQueryHandler;
 import org.tavall.database.redis.key.RedisKey;
@@ -36,4 +37,24 @@ public interface IRedisQueryHandler extends IDatabaseQueryHandler {
 
     /** Remaining expiry; empty when the key is absent or has no expiry. */
     Optional<Duration> timeToLive(RedisKey key);
+
+    /** Atomically reads and removes a string key; empty when absent. */
+    default Optional<String> getAndDelete(RedisKey key) {
+        throw new UnsupportedOperationException("Redis provider does not support get-and-delete");
+    }
+
+    /** Stores a value without expiry only when the key is absent. */
+    default boolean setIfAbsent(RedisKey key, String value) {
+        throw new UnsupportedOperationException("Redis provider does not support permanent set-if-absent");
+    }
+
+    /** Atomically increments a numeric string key and returns the new value. */
+    default long increment(RedisKey key) {
+        throw new UnsupportedOperationException("Redis provider does not support increment");
+    }
+
+    /** Scans keys matching the supplied pattern (for example {@code tavall-cloud:namespace:*}). */
+    default List<RedisKey> scan(RedisKey pattern) {
+        throw new UnsupportedOperationException("Redis provider does not support key scan");
+    }
 }
