@@ -53,29 +53,6 @@ subprojects {
                 content { includeGroupByRegex("org\\.tavall(?:\\..*)?") }
             }
         }
-        val githubToken = providers.environmentVariable("GITHUB_TOKEN").orNull
-        if (!githubToken.isNullOrBlank()) {
-            listOf(
-                "tavall-cloud",
-                "tavall-logging",
-                "tavall-concurrency",
-                "tavall-reflection",
-                "tavall-di",
-                "tavall-eventbus",
-                "tavall-cache",
-                "tavall-database",
-                "tavall-registry",
-                "tavall-scheduler",
-            ).forEach { repository ->
-                maven("https://maven.pkg.github.com/TavallStudios/$repository") {
-                    name = "github${repository.replace("-", "")}"
-                    credentials {
-                        username = providers.environmentVariable("GITHUB_ACTOR").orElse("github").get()
-                        password = githubToken
-                    }
-                }
-            }
-        }
     }
 
     dependencyLocking {
@@ -133,17 +110,6 @@ subprojects {
                 maven {
                     name = "TavallExactSource"
                     url = uri(exactSourceRepository)
-                }
-            }
-            val token = providers.environmentVariable("GITHUB_TOKEN")
-            if (token.isPresent) {
-                maven {
-                    name = "GitHubPackages"
-                    url = uri("https://maven.pkg.github.com/TavallStudios/tavall-database")
-                    credentials {
-                        username = providers.environmentVariable("GITHUB_ACTOR").orNull
-                        password = token.get()
-                    }
                 }
             }
         }
