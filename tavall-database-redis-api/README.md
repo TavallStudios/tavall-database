@@ -7,7 +7,9 @@ Defines the client-free Redis contracts for Tavall Database: typed string operat
 ### Owns
 - `IRedisDatabase`, `IRedisDatabaseBuilder`, and `IRedisConfigData`, the provider-neutral database surface.
 - `IRedisConnectionHandler`: connection availability and close semantics.
-- `IRedisQueryHandler`: typed `get`, `set`, `setIfAbsent`, `delete`, `expire`, and `timeToLive` over `RedisKey`.
+- `IRedisQueryHandler`: typed `get`, `set`, `setIfAbsent`, `getAndDelete`, `increment`, `delete`, `expire`, `timeToLive`, and `scan` over `RedisKey`.
+- `IRedisHashHandler`, `IRedisSetHandler`, and `IRedisStreamHandler`: typed hash, set, and stream operations over `RedisKey`.
+- `IRedisScriptHandler`: domain-owned atomic Lua script execution over `RedisKey` arguments without exposing a concrete client type.
 - `IRedisLeaseHandler`, `RedisLease`, and `RedisLeaseState`: token-checked expiring leases.
 - `IRedisVersionedRecordHandler`, `RedisVersionedRecord`, `RedisRecordFence`, `RedisRecordWriteResult`, and `RedisRecordWriteState`: fenced create, compare-and-set, and delete.
 - `RedisKey`: bounded, non-blank, control-character-free key type.
@@ -40,7 +42,11 @@ tavall-database/
 | `IRedisDatabaseBuilder` | Provider-neutral builder with `host`, `port`, `databaseIndex`, `tls`, and `build()`. |
 | `IRedisConfigData` | Read-only connection configuration (host, port, credentials, database index, TLS). |
 | `IRedisConnectionHandler` | `isAvailable()` and idempotent `close()`. |
-| `IRedisQueryHandler` | Typed string operations with expiry. Inherits SQL-shaped `IDatabaseQueryHandler` methods only for `IDatabase` compatibility; Redis providers report them as unsupported. |
+| `IRedisQueryHandler` | Typed string operations with expiry, get-and-delete, increment, and key scan. Inherits SQL-shaped `IDatabaseQueryHandler` methods only for `IDatabase` compatibility; Redis providers report them as unsupported. |
+| `IRedisHashHandler` | Typed hash get/get-all/values/exists/set/set-if-absent/delete operations. |
+| `IRedisSetHandler` | Typed set add/remove/members/is-member operations. |
+| `IRedisStreamHandler` | Typed stream append/range operations returning `RedisStreamEntry`. |
+| `IRedisScriptHandler` | Domain-owned atomic Lua scripts with normalized Java return values. |
 | `IRedisLeaseHandler` | `acquire`, `renew`, `release`, `holder`. |
 | `IRedisVersionedRecordHandler` | `read`, `create`, `compareAndSet`, `delete`. |
 | `IRedisDatabaseProvider` | Provider SPI: `providerId()` and `createBuilder()`. |

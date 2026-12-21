@@ -5,7 +5,7 @@ Provides the Jedis-backed runtime provider for the client-free [`tavall-database
 ## Responsibility
 
 ### Owns
-- The Jedis implementation of `IRedisDatabase`, its builder (`RedisDatabaseBuilder.buildJedis()`), connection handler, query, lease, and versioned-record handlers.
+- The Jedis implementation of `IRedisDatabase`, its builder (`RedisDatabaseBuilder.buildJedis()`), connection handler, query, lease, versioned-record, hash, set, stream, and script handlers.
 - `JedisRedisDatabaseProvider`, registered under `META-INF/services` for `IRedisDatabaseProvider`.
 - Compatibility types for raw-client consumers: `IJedisRedisDatabase` and `IJedisRedisConnectionHandler`.
 
